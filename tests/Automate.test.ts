@@ -376,7 +376,7 @@ describe('Automate', (): void => {
     game.classes.register(
       Settlers,
       ...world.entries().map((tile: Tile) => tile.terrain().sourceClass()),
-      // The special resources the world was made with are saved on their squares.
+      // The features civ1-world places, such as special resources and Grassland's shields, are saved on their squares.
       ...game.terrainFeatures
         .entries()
         .map((feature: TerrainFeature) => feature.sourceClass())
@@ -391,6 +391,7 @@ describe('Automate', (): void => {
 
     hydrate(save(game, { name: 'test', createdAt: 0 }), loaded);
     // The loaded game shares this game's rules, and civ1-world's rules ask this game's research what a player knows.
+    //  A real load hydrates into the game its rules were registered with, so only this harness needs it.
     game.playerResearch.register(...loaded.playerResearch.entries());
 
     return loaded;
