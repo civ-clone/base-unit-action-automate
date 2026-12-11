@@ -47,7 +47,7 @@
     "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-rule": "^0.1.6",
     "@civ-clone/core-strategy": "^0.1.6",
-    "@civ-clone/core-unit": "^0.1.26",
+    "@civ-clone/core-unit": "^0.1.35",
     "@civ-clone/core-world": "^0.1.18",
     "@civ-clone/core-world-path": "^0.1.2"
   }

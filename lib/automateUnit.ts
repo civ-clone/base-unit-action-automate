@@ -220,6 +220,18 @@ export const automateUnit = (
     return true;
   }
 
+  // Finished there and then: a job due on the turn it's ordered, as Civilization II's Engineers build a road on flat
+  //  land (core-unit's `DelayedAction`, civ-clone/web-renderer#1892). The job took the worker's moves, so it goes on to
+  //  the next one next turn.
+  if (after === null && !unit.destroyed() && unit.moves().value() === 0) {
+    order.path = [];
+    order.working = null;
+    unit.setBusy(automated());
+    unit.setActive(false);
+
+    return true;
+  }
+
   // Something other than a job changed what the worker is doing: the order is over.
   if (after === null) {
     forget(unit, dependencies, player);

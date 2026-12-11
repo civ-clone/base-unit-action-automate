@@ -22,6 +22,9 @@ import Tile from '@civ-clone/core-world/Tile';
 import Tiles from '@civ-clone/core-city/Rules/Tiles';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import Unit from '@civ-clone/core-unit/Unit';
+import Action from '@civ-clone/core-unit/Action';
+import Criterion from '@civ-clone/core-rule/Criterion';
+import MovementCost from '@civ-clone/core-unit/Rules/MovementCost';
 import { instance as busyRegistryInstance } from '@civ-clone/core-unit/BusyRegistry';
 import { Road } from '@civ-clone/civ1-world/TileImprovements';
 import Civilization from '@civ-clone/core-civilization/Civilization';
@@ -220,6 +223,50 @@ describe('Automate', (): void => {
     expect(settlers.busy()).to.equal(null);
     expect(settlers.active()).true;
     expect(noteFor(setup, settlers)).to.equal(undefined);
+  });
+
+  it('should go on to the next job when one is finished on the turn it is ordered (civ-clone/web-renderer#1892)', async (): Promise<void> => {
+    const setup = await setUp(roadsOn('3,1', '4,1')),
+      { game, settlers, world } = setup,
+      has = (x: number, y: number): boolean =>
+        game.tileImprovements
+          .getByTile(world.get(x, y))
+          .some((improvement): boolean => improvement instanceof Road);
+
+    // As Civilization II's rules charge an Engineer's road on flat land: no work left after the order's turn.
+    game.rules.replace(
+      'civ1-unit:unit/movement-cost/action/BuildRoad',
+      new MovementCost(
+        'test:movement-cost/action/BuildRoad',
+        new Criterion(
+          (unit: Unit, action: Action): boolean => action instanceof BuildRoad
+        ),
+        new Effect((): number => 0)
+      )
+    );
+
+    automate(setup, settlers);
+    nextTurn(setup);
+
+    expect(at(settlers.tile())).to.equal('3,1');
+
+    // The road is done there and then, the worker's turn is spent, and the order stands.
+    nextTurn(setup);
+
+    expect(has(3, 1)).true;
+    expect(settlers.busy()).instanceOf(Automated);
+    expect(settlers.moves().value()).to.equal(0);
+    expect(noteFor(setup, settlers)!.working).to.equal(null);
+
+    // On to the next job, done the same way, and with none left the worker is handed back.
+    for (let turn = 0; turn < 6 && noteFor(setup, settlers); turn++) {
+      nextTurn(setup);
+    }
+
+    expect(has(4, 1)).true;
+    expect(at(settlers.tile())).to.equal('4,1');
+    expect(noteFor(setup, settlers)).to.equal(undefined);
+    expect(settlers.busy()).to.equal(null);
   });
 
   it('should end the order, leaving the worker be, when the player calls it away from a job', async (): Promise<void> => {
