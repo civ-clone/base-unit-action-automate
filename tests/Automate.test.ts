@@ -17,6 +17,7 @@ import {
   terrainJobs,
 } from '@civ-clone/base-strategy-terrain-work/lib/Unit/terrainWork';
 import TerrainWork from '@civ-clone/base-strategy-terrain-work/Strategies/Unit/TerrainWork';
+import TerrainFeature from '@civ-clone/core-terrain-feature/TerrainFeature';
 import Tile from '@civ-clone/core-world/Tile';
 import Tiles from '@civ-clone/core-city/Rules/Tiles';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
@@ -31,17 +32,16 @@ import { gameForLoad } from '@civ-clone/core-save-game/gameForLoad';
 import { hydrate } from '@civ-clone/core-save-game/hydrate';
 import { registerClasses } from '@civ-clone/core-save-game/registerClasses';
 import { save } from '@civ-clone/core-save-game/save';
-import { instance as tileImprovementRegistryInstance } from '@civ-clone/core-tile-improvement/TileImprovementRegistry';
 import turnStart from '../Rules/Player/turn-start';
 
 const at = (tile: Tile): string => `${tile.x()},${tile.y()}`;
 
-// A road wanted on each of `tiles` (as `x,y`), until there is one. A finished road is built through the module's
-//  registries, as `base-unit-action-build-road` builds it.
+// A road wanted on each of `tiles` (as `x,y`), until there is one. A finished road is kept in the game's registry, as
+//  `base-unit-action-build-road` builds it.
 const roadsOn = (...tiles: string[]): TerrainPolicy => ({
   jobs: (dependencies, player, tile) =>
     tiles.includes(at(tile)) &&
-    !tileImprovementRegistryInstance
+    !dependencies.tileImprovementRegistry
       .getByTile(tile)
       .some((improvement): boolean => improvement instanceof Road)
       ? [{ improvement: 'road', value: 10, turns: 2 }]
@@ -375,7 +375,11 @@ describe('Automate', (): void => {
     registerClasses(game);
     game.classes.register(
       Settlers,
-      ...world.entries().map((tile: Tile) => tile.terrain().sourceClass())
+      ...world.entries().map((tile: Tile) => tile.terrain().sourceClass()),
+      // The special resources the world was made with are saved on their squares.
+      ...game.terrainFeatures
+        .entries()
+        .map((feature: TerrainFeature) => feature.sourceClass())
     );
 
     const loaded = gameForLoad({
@@ -386,6 +390,8 @@ describe('Automate', (): void => {
     });
 
     hydrate(save(game, { name: 'test', createdAt: 0 }), loaded);
+    // The loaded game shares this game's rules, and civ1-world's rules ask this game's research what a player knows.
+    game.playerResearch.register(...loaded.playerResearch.entries());
 
     return loaded;
   };
