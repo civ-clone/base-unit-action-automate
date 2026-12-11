@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-unit-action-automate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Automate unit action: a standing order for a worker to improve the terrain around its player's cities by itself, using the game's TerrainWork strategy.",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/base-unit-action-automate.git",
